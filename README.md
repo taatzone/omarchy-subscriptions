@@ -2,7 +2,7 @@
 
 An Omarchy bar widget that keeps track of your recurring payments: what they cost a month and a year, and which one renews next.
 
-![Subscriptions panel](preview.png)
+![Subscriptions demo](demo.gif)
 
 - The bar shows a card icon. Three days before a charge, it shows that subscription's name too.
 - Click it for the totals, every subscription sorted by its next charge ("Tomorrow", "In 11 days"), and a form to add one.
