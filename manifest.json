@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.taatzone.subscriptions",
+  "name": "Subscriptions",
+  "version": "1.0.0",
+  "author": "taatzone",
+  "license": "MIT",
+  "description": "What your subscriptions cost a month and a year, and which renews next, with a heads-up in the bar three days before. Local and offline",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Subscriptions",
+    "description": "What your subscriptions cost and which renews next",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
