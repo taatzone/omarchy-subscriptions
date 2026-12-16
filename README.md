@@ -2,6 +2,8 @@
 
 An Omarchy bar widget that keeps track of your recurring payments: what they cost a month and a year, and which one renews next.
 
+![Subscriptions panel](preview.png)
+
 - The bar shows a card icon. Three days before a charge, it shows that subscription's name too.
 - Click it for the totals, every subscription sorted by its next charge ("Tomorrow", "In 11 days"), and a form to add one.
 - Monthly, yearly and weekly payments. A charge on the 31st falls on the last day of shorter months, and one on 29 February on the 28th in other years.
@@ -14,8 +16,7 @@ Type a name, an amount (`15.99` or `15,99`) and a three-letter currency code (`U
 ## Install
 
 ```bash
-git clone https://github.com/taatzone/omarchy-subscriptions ~/.config/omarchy/plugins/io.github.taatzone.subscriptions
-omarchy bar put io.github.taatzone.subscriptions --section right
+omarchy plugin add https://github.com/taatzone/omarchy-subscriptions --enable
 ```
 
 Bind a key to open it:
@@ -45,6 +46,14 @@ When the file doesn't exist yet, it's created with one `sh` command that writes 
 ```bash
 node tests/model.test.js
 ```
+
+## Remove
+
+```bash
+omarchy plugin remove io.github.taatzone.subscriptions
+```
+
+Your list stays in `~/.local/share/omarchy-subscriptions/` until you delete that folder.
 
 ## License
 
