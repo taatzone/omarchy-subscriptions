@@ -46,8 +46,9 @@ QtObject {
   // "" when all is well, else why the last read or change failed:
   // "access" (the file can't be read or created, or isn't a regular file),
   // "emptyFile" (the file exists but is empty, and is left alone),
-  // "invalid" (not a list), "tooLarge", "write" (the change couldn't be
-  // saved), or an error a Model change returned ("full", or a field that
+  // "invalid" (not a list), "tooLarge", "wouldBeTooLarge" (the change would
+  // make the file larger than `maxBytes`, so nothing was written), "write"
+  // (the change couldn't be saved), or an error a Model change returned ("full", or a field that
   // isn't valid).
   property string error: ""
 
@@ -72,13 +73,18 @@ QtObject {
 
   // Takes the new text on stdin and the MD5 of the text that was read as
   // an argument. Prints "saved", "changed" (the file isn't what was read;
-  // nothing written), "busy" (another writer held the lock too long) or
-  // "write". A symlinked file is written through to its target.
+  // nothing written), "busy" (another writer held the lock too long),
+  // "tooLarge" (the new text is over the limit, so the reader would refuse
+  // it; nothing written) or "write". A symlinked file is written through to
+  // its target.
   readonly property string _writeScript:
     'f=$1; want=$2; max=$3; t=; ' +
     'trap \'[ -n "$t" ] && rm -f -- "$t"\' EXIT; trap "exit 1" TERM INT HUP; ' +
     'r=$(readlink -f -- "$f") && [ -f "$r" ] || { echo changed; exit 0; }; ' +
-    't=$(mktemp -- "$r.XXXXXX") && cat > "$t" && sync -- "$t" || { echo write; exit 0; }; ' +
+    't=$(mktemp -- "$r.XXXXXX") && cat > "$t" || { echo write; exit 0; }; ' +
+    'n=$(wc -c < "$t") || { echo write; exit 0; }; ' +
+    'if [ "$n" -gt "$max" ]; then echo tooLarge; exit 0; fi; ' +
+    'sync -- "$t" || { echo write; exit 0; }; ' +
     'chmod --reference="$r" -- "$t" 2>/dev/null; ' +
     'exec 9< "$(dirname -- "$r")" && flock -w 3 9 || { echo busy; exit 0; }; ' +
     'have=$(head -c "$max" -- "$r" | md5sum) || { echo write; exit 0; }; ' +
@@ -157,6 +163,21 @@ QtObject {
     Qt.callLater(root._next)
   }
 
+  // Bytes the text takes as UTF-8, as the file holds it.
+  function _utf8Length(s) {
+    var n = 0
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i)
+      if (c < 0x80) n += 1
+      else if (c < 0x800) n += 2
+      else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
+        var d = s.charCodeAt(i + 1)
+        if (d >= 0xDC00 && d <= 0xDFFF) { n += 4; i++ } else n += 3
+      } else n += 3
+    }
+    return n
+  }
+
   function _isReadError(e) {
     return e === "access" || e === "emptyFile" || e === "invalid" || e === "tooLarge"
   }
@@ -191,8 +212,16 @@ QtObject {
       return
     }
     if (c.entries === parsed.entries) { root.error = ""; _finish(true); return }
+    var out = Model.serialise(c.entries)
+    // The reader refuses a file over the limit, so a save that made one
+    // would lock every bar out of it: refuse the change instead.
+    if (_utf8Length(out) > root.maxBytes) {
+      root.error = "wouldBeTooLarge"
+      _finish(false)
+      return
+    }
     root.writer.want = Qt.md5(text)
-    root.writer.input = Model.serialise(c.entries)
+    root.writer.input = out
     root.writer.entries = c.entries
     root.writer.stdinEnabled = true
     backstop.restart()
@@ -206,6 +235,9 @@ QtObject {
       root.items = root.viewOf(root.writer.entries)
       root.error = ""
       _finish(true)
+} else if (answer === "tooLarge") {
+      root.error = "wouldBeTooLarge"
+      _finish(false)
     } else if ((answer === "changed" || answer === "busy") && ++root._job.tries < 5) {
       _startRead()
     } else {

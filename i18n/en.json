@@ -30,5 +30,6 @@
   "error.emptyFile": "%1 is empty. Delete it, or write [] in it, to start again.",
   "error.invalid": "%1 isn't a list of subscriptions, so it's left as it is. Fix or move it to start again.",
   "error.tooLarge": "%1 is too large to read, so it's left as it is.",
+  "error.wouldBeTooLarge": "Saving this would make %1 larger than 1 MB, the most it reads, so nothing was changed.",
   "error.write": "Couldn't save to %1."
 }

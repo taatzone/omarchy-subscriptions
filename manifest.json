@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.taatzone.subscriptions",
   "name": "Subscriptions",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "taatzone",
   "license": "MIT",
   "description": "What your subscriptions cost a month and a year, and which renews next, with a heads-up in the bar three days before. Local and offline",

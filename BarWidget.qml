@@ -121,7 +121,7 @@ BarWidget {
   function errorText(error) {
     var file = root.storePath
     switch (error) {
-    case "access": case "emptyFile": case "invalid": case "tooLarge": case "write":
+    case "access": case "emptyFile": case "invalid": case "tooLarge": case "wouldBeTooLarge": case "write":
       return strings.t("error." + error).arg(file)
     case "name": case "amount": case "currency": case "start": case "period":
       return strings.t("error." + error)
