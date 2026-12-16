@@ -123,6 +123,8 @@ BarWidget {
     switch (error) {
     case "access": case "emptyFile": case "invalid": case "tooLarge": case "wouldBeTooLarge": case "write":
       return strings.t("error." + error).arg(file)
+    case "busy":
+      return strings.t("error.busy")
     case "name": case "amount": case "currency": case "start": case "period":
       return strings.t("error." + error)
     case "full":

@@ -40,13 +40,18 @@ QtObject {
   // The most the file may hold. A larger one is never read, and reported.
   property int maxBytes: 1000000
 
+  // The most changes that may wait their turn. One more is refused ("busy")
+  // rather than queued, so work can't pile up.
+  readonly property int maxWaiting: 20
+
   // The entries to show, as `viewOf` gives them, as last read.
   property var items: []
 
   // "" when all is well, else why the last read or change failed:
   // "access" (the file can't be read or created, or isn't a regular file),
   // "emptyFile" (the file exists but is empty, and is left alone),
-  // "invalid" (not a list), "tooLarge", "wouldBeTooLarge" (the change would
+  // "invalid" (not a list), "tooLarge", "busy" (too many changes already
+  // waiting; nothing was done), "wouldBeTooLarge" (the change would
   // make the file larger than `maxBytes`, so nothing was written), "write"
   // (the change couldn't be saved), or an error a Model change returned ("full", or a field that
   // isn't valid).
@@ -120,13 +125,19 @@ QtObject {
 
   // Watches the file, including changes from other bars and hand edits. It
   // never reads the file: each event re-arms it (which also picks up a file
-  // that was missing) and starts a read through `reader`.
+  // that was missing) and, once events have stopped for a quarter second,
+  // asks for one read through `refresh`. A burst of edits is one read.
   readonly property FileView watcher: FileView {
     path: root.path
     watchChanges: true
     preload: false
     printErrors: false
-    onFileChanged: { root._rearm(); root.refresh() }
+    onFileChanged: { root._rearm(); root.settle.restart() }
+  }
+
+  readonly property Timer settle: Timer {
+    interval: 250
+    onTriggered: root.refresh()
   }
 
   function _rearm() {
@@ -251,9 +262,11 @@ QtObject {
   function viewOf(entries) { return Model.view(entries) }
 
   // Reads the file again (creating a missing one with an empty list, so
-  // every bar has a file to watch). Refreshes already waiting are enough.
+  // every bar has a file to watch). At most one read ever waits: anything
+  // already waiting, a refresh or a change, reads the file when its turn
+  // comes, which is all a refresh asks for.
   function refresh() {
-    for (var i = 0; i < root._jobs.length; i++) if (root._jobs[i].kind === "refresh") return
+    if (root._jobs.length > 0) return
     _enqueue({ kind: "refresh" })
   }
 
@@ -267,8 +280,19 @@ QtObject {
 
   // Applies fn(entries) -> { ok, entries } or { ok: false, error } to the
   // file as it is now. Returns a token; changeSettled(token, saved) follows.
+  // A change takes the place of a waiting refresh, since it reads the file
+  // first anyway. Past `maxWaiting` it is refused as "busy".
   function change(fn) {
     var token = "c" + (++root._nextToken)
+    var waiting = root._jobs.filter(function(job) { return job.kind === "change" })
+    if (waiting.length >= root.maxWaiting) {
+      Qt.callLater(function() {
+        root.error = "busy"
+        root.changeSettled(token, false)
+      })
+      return token
+    }
+    root._jobs = waiting
     _enqueue({ kind: "change", fn: fn, token: token, tries: 0 })
     return token
   }
