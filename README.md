@@ -37,9 +37,9 @@ omarchy-shell io.github.taatzone.subscriptions toggle
 
 `period` is `month`, `year` or `week`; `start` is the date of a charge.
 
-Every bar on every monitor reads and writes the same file, one change at a time, re-reading it before each change, so no bar overwrites another's. A file that isn't a valid list (a typo from a hand edit, say) is never replaced: the panel says what's wrong and changes are refused until it's fixed. It keeps up to 100 subscriptions and never deletes one to make room. The storage is the same as [Quick Notes](https://github.com/taatzone/omarchy-quicknotes).
+Every bar on every monitor reads and writes the same file, one change at a time, re-reading it before each change, so no bar overwrites another's. A file that isn't a valid list (a typo from a hand edit, say), is larger than 1 MB, or isn't a regular file is never replaced: the panel says what's wrong and changes are refused until it's fixed. It keeps up to 100 subscriptions and never deletes one to make room. The storage is the same as [Quick Notes](https://github.com/taatzone/omarchy-quicknotes).
 
-When the file doesn't exist yet, it's created with one `sh` command that writes `[]` to a temporary file and hard-links it into place, so it can never replace a file that appeared meanwhile.
+Reading and writing happen in the background, never on the bar's own thread, through two short `sh` scripts limited to a few seconds by `timeout`, with the file's path passed as an argument. The reader reads only a regular file of at most 1 MB, checking the size before it reads anything, so a huge file, a pipe or a stuck network drive can't freeze the bar. The writer writes a new temporary file and renames it over the old one, under `flock`, and only if the file still holds exactly what was read: if another bar or a hand edit changed it meanwhile, the change is redone on the new contents. A missing file is created with `[]` by a temporary file hard-linked into place, which can never replace a file that appeared meanwhile.
 
 ## Tests
 
